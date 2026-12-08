@@ -4,7 +4,10 @@
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
-const DATA_BASE = 'data/runs';
+// Results live on the benchmark-data branch, not main: main requires pull
+// requests, so the nightly workflow pushes each run there instead.
+// raw.githubusercontent.com serves CORS headers and caches for about 5 minutes.
+const DATA_BASE = 'https://raw.githubusercontent.com/besu-eth/besu-benchmarks/benchmark-data/data/runs';
 const INDEX_URL = `${DATA_BASE}/index.json`;
 
 const REGRESSION_THRESHOLD_PCT = 5;
