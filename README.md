@@ -22,4 +22,4 @@ Head to the **[Actions tab](https://github.com/besu-eth/besu-benchmarks/actions)
 | `besu_repo` | Which Besu repo to clone. Defaults to `besu-eth/besu`. |
 | `benchmark_filter` | Optional JMH include pattern (e.g. `AddOperation`). Leave empty to run the full suite. |
 
-The workflow clones Besu at the ref you specify, runs the JMH suite (~2–3 hours on `ubuntu-latest` for the full suite), and commits the results into `data/runs/<besu-sha>/`. The dashboard picks them up on the next page load.
+The workflow clones Besu at the ref you specify, runs the JMH suite (~2–3 hours on `ubuntu-latest` for the full suite), and commits the results into `data/runs/<run-id>/` on the `benchmark-data` branch. The dashboard picks them up within a few minutes.
