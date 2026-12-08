@@ -96,21 +96,6 @@ jobs:
             echo "build.gradle already declares resultFormat — no patch needed"
           fi
 
-      - name: Set benchmark JVM heap options
-        working-directory: besu
-        run: |
-          if ! grep -q "AlwaysPreTouch" build.gradle; then
-            if ! grep -q -- "'-XX:+EnableDynamicAgentLoading'" build.gradle; then
-              echo "ERROR: expected jvmArgs entry not found in build.gradle, cannot inject heap options" >&2
-              exit 1
-            fi
-            sed -i "s/'-XX:+EnableDynamicAgentLoading'/'-XX:+EnableDynamicAgentLoading', '-Xms8g', '-Xmx8g', '-XX:+AlwaysPreTouch'/" build.gradle
-            echo "Patched jmh jvmArgs with fixed heap and AlwaysPreTouch"
-            grep -n "AlwaysPreTouch" build.gradle
-          else
-            echo "build.gradle already sets AlwaysPreTouch — no patch needed"
-          fi
-
       - name: Run JMH Benchmarks
         working-directory: besu
         run: |
@@ -128,6 +113,7 @@ jobs:
             EXCLUDES="${BENCH_EXCLUDES},${EXCLUDES}"
           fi
           ARGS+=("-Pexcludes=${EXCLUDES}")
+          ARGS+=("-PjmhJvmArgs=-Xms8g,-Xmx8g,-XX:+AlwaysPreTouch")
           ./gradlew :ethereum:core:jmh "${ARGS[@]}"
 
       - name: Stage results and metadata
