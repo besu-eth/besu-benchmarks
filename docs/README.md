@@ -8,7 +8,7 @@ This folder documents the continuous benchmarking pipeline for the Besu EVM. The
 flowchart LR
     A[besu repo\nJMH benchmarks] --> B[GitHub Actions workflow\n3 scheduled runs daily + manual dispatch]
     B --> C[Dedicated runner\nAWS m6a.2xlarge]
-    C --> D[results.json + metadata.json\ncommitted to data/runs]
+    C --> D[results.json + metadata.json\ncommitted to data/runs\non the benchmark-data branch]
     D --> E[GitHub Pages dashboard\ntrends, box plots, noise study]
 ```
 

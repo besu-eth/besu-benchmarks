@@ -22,11 +22,13 @@ Runs take between 5 and 8 hours. A concurrency group in the workflow makes any o
 4. Excludes `executeOperationWithEmptyHashCache` always, and `V2` benchmarks by default
 5. Writes a metadata file recording the commit, date, trigger type, runner hardware, and Java version
 6. Uploads the raw results as a workflow artifact
-7. Commits results and metadata to `data/runs/` on main, which redeploys the dashboard
+7. Commits results and metadata to `data/runs/` on the `benchmark-data` branch, the dashboard picks them up within a few minutes
+
+`main` is protected and only accepts changes through pull requests, so results go to the separate `benchmark-data` branch. The dashboard code is still served from `main` by GitHub Pages, and it fetches the result files from `benchmark-data` through `raw.githubusercontent.com`. If the branch does not exist, the next run creates it from `main` so the runs already stored there carry over.
 
 ## Results storage
 
-Every run gets a folder named after its GitHub Actions run id:
+Every run gets a folder named after its GitHub Actions run id, on the `benchmark-data` branch:
 
 ```
 data/runs/

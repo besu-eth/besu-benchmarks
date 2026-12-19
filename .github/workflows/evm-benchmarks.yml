@@ -155,11 +155,14 @@ jobs:
           path: benchmark-output/
           retention-days: 90
 
-      - name: Persist results to main
+      - name: Persist results to the benchmark-data branch
+        # main is protected by a ruleset that requires pull requests, so results
+        # go to a separate data branch that the dashboard reads from.
         env:
           SHA: ${{ env.BESU_SHA }}
           RUN_ID: ${{ github.run_id }}
-          BENCHMARK_RESULTS: ${{ github.workspace }}
+          DATA_BRANCH: benchmark-data
+          DATA_DIR: ${{ github.workspace }}/data-branch
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
@@ -168,14 +171,38 @@ jobs:
           # so it never lands in .git/config.
           AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 -w0)"
           echo "::add-mask::${AUTH_HEADER#AUTHORIZATION: basic }"
-          git -c "http.https://github.com/.extraheader=${AUTH_HEADER}" pull --rebase origin main
-          mkdir -p "data/runs/${RUN_ID}"
-          cp benchmark-output/jmh-results.json "data/runs/${RUN_ID}/results.json"
-          cp benchmark-output/metadata.json    "data/runs/${RUN_ID}/metadata.json"
-          python3 scripts/update_benchmark_index.py
-          git add data/runs/
-          git commit -m "data: add benchmark run ${SHA} (${RUN_ID})"
-          git -c "http.https://github.com/.extraheader=${AUTH_HEADER}" push origin main
+          git_auth() { git -c "http.https://github.com/.extraheader=${AUTH_HEADER}" "$@"; }
+
+          # ls-remote exits 2 only when the branch is missing, so a network error
+          # fails the step instead of re-seeding the branch.
+          set +e
+          git_auth ls-remote --exit-code --heads origin "${DATA_BRANCH}" > /dev/null
+          LS_STATUS=$?
+          set -e
+          if [ "${LS_STATUS}" -eq 0 ]; then
+            git_auth fetch origin "${DATA_BRANCH}"
+          elif [ "${LS_STATUS}" -eq 2 ]; then
+            # First run after the switch: seed the data branch from the default
+            # branch so the runs already stored there carry over.
+            echo "${DATA_BRANCH} does not exist yet, seeding it from main"
+            git_auth fetch origin main
+          else
+            echo "ERROR: git ls-remote failed with status ${LS_STATUS}" >&2
+            exit 1
+          fi
+          # The self-hosted runner reuses its workspace, so clear any worktree
+          # left behind by an earlier run before adding a fresh one.
+          git worktree remove --force "${DATA_DIR}" 2>/dev/null || rm -rf "${DATA_DIR}"
+          git worktree prune
+          git worktree add -B "${DATA_BRANCH}" "${DATA_DIR}" FETCH_HEAD
+
+          mkdir -p "${DATA_DIR}/data/runs/${RUN_ID}"
+          cp benchmark-output/jmh-results.json "${DATA_DIR}/data/runs/${RUN_ID}/results.json"
+          cp benchmark-output/metadata.json    "${DATA_DIR}/data/runs/${RUN_ID}/metadata.json"
+          BENCHMARK_RESULTS="${DATA_DIR}" python3 scripts/update_benchmark_index.py
+          git -C "${DATA_DIR}" add data/runs/
+          git -C "${DATA_DIR}" commit -m "data: add benchmark run ${SHA} (${RUN_ID})"
+          git_auth -C "${DATA_DIR}" push origin "${DATA_BRANCH}"
 
       - name: Write job summary
         run: |
@@ -197,10 +224,10 @@ jobs:
           | **Filter** | \`${BENCH_FILTER:-all}\` |
           | **Benchmarks recorded** | ${BENCHMARK_COUNT} |
           | **Artifact** | \`jmh-results-${BESU_SHA}\` — retained 90 days |
-          | **Dashboard** | https://bomanaps.github.io/besu-benchmarks/ |
+          | **Dashboard** | https://besu-eth.github.io/besu-benchmarks/ |
 
           ### How to view results
-          1. Wait ~30s for GitHub Pages to redeploy
+          1. Wait a few minutes for the data branch cache to refresh
           2. Open the dashboard link above
           3. Or download the artifact and load \`jmh-results.json\` into [JMH Visualizer](http://jmh.morethan.io)
           EOF
