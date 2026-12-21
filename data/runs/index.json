@@ -2099,5 +2099,17 @@
     "cpu_model": "AMD EPYC 7R13 Processor",
     "trigger": "schedule",
     "benchmark_count": 347
+  },
+  {
+    "sha": "88e7ea8f784b8ada5fe159cda21da9b5bd894ca8",
+    "ref": "main",
+    "date": "2026-12-21T07:50:40Z",
+    "run_id": "50699715844",
+    "benchmark_filter": "org.hyperledger.besu.ethereum.vm.",
+    "runner_os": "Linux",
+    "runner_arch": "X64",
+    "cpu_model": "AMD EPYC 7R13 Processor",
+    "trigger": "schedule",
+    "benchmark_count": 507
   }
 ]
