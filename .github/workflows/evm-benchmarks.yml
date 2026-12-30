@@ -113,6 +113,7 @@ jobs:
             EXCLUDES="${BENCH_EXCLUDES},${EXCLUDES}"
           fi
           ARGS+=("-Pexcludes=${EXCLUDES}")
+          ARGS+=("-PjmhJvmArgs=-Xms8g,-Xmx8g,-XX:+AlwaysPreTouch")
           ./gradlew :ethereum:core:jmh "${ARGS[@]}"
 
       - name: Stage results and metadata
